@@ -26,3 +26,6 @@ out/
 .vscode/
 .idea/
 .DS_Store
+
+# Downloaded LogHub samples
+bench/.cache/
