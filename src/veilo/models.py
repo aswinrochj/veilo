@@ -76,6 +76,14 @@ class ScanResult(BaseModel):
     unreadable: list[str] = Field(default_factory=list)
     seconds: float = 0.0
 
+    def add(self, other: "ScanResult") -> None:
+        self.findings += other.findings
+        self.suppressed += other.suppressed
+        self.files_scanned += other.files_scanned
+        self.files_ignored += other.files_ignored
+        self.unreadable += other.unreadable
+        self.seconds += other.seconds
+
 
 class ColumnReport(BaseModel):
     """What one database column seems to hold. Never contains a value from the database."""

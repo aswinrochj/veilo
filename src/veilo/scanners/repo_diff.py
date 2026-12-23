@@ -3,7 +3,7 @@
 import re
 import subprocess
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 from veilo.engine import VeiloEngine
@@ -57,7 +57,10 @@ def added_lines(diff: Iterable[str]) -> Iterator[AddedLine]:
             added = int(match[3] or 1)
 
 
-def scan_diff(engine: VeiloEngine, repo: Path, base: str, head: str) -> ScanResult:
+def scan_diff(
+    engine: VeiloEngine, repo: Path, base: str, head: str, only: Sequence[str] = ()
+) -> ScanResult:
+    """Scan what `head` adds since it split from `base`. `only` limits it to some paths."""
     start = time.perf_counter()
     # Turning names into commit IDs first means a name like "--output=x" cannot act as an option.
     commits = [
@@ -78,6 +81,7 @@ def scan_diff(engine: VeiloEngine, repo: Path, base: str, head: str) -> ScanResu
         "--dst-prefix=b/",
         "...".join(commits),
         "--",
+        *only,
     )
     root = Path(_git(repo, "rev-parse", "--show-toplevel").removesuffix("\n"))
     rules = IgnoreRules.load(root)

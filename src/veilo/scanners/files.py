@@ -31,11 +31,15 @@ def walk(root: Path) -> Iterator[Path]:
                 yield path
 
 
-def scan_path(engine: VeiloEngine, root: Path) -> ScanResult:
-    """Scan one file, or a whole folder. Paths in the result are relative to the folder."""
+def scan_path(engine: VeiloEngine, root: Path, base: Path | None = None) -> ScanResult:
+    """Scan one file, or a whole folder.
+
+    `base` is the folder that holds .veiloignore and that reported paths are relative to. It is
+    normally the top of the repository. Without it, the scanned folder itself is used.
+    """
     start = time.perf_counter()
     result = ScanResult()
-    base = root if root.is_dir() else root.parent
+    base = base or (root if root.is_dir() else root.parent)
     rules = IgnoreRules.load(base)
     for path in walk(root) if root.is_dir() else [root]:
         name = path.relative_to(base).as_posix()

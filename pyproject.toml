@@ -27,6 +27,9 @@ dependencies = [
     "jinja2",
 ]
 
+[project.scripts]
+veilo = "veilo.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "hypothesis", "ruff", "mypy", "pre-commit", "httpx", "jsonschema"]
 

@@ -2,9 +2,10 @@
 
 import json
 from collections import Counter
+from collections.abc import Sequence
 
 from veilo import __version__
-from veilo.models import ScanResult
+from veilo.models import ColumnReport, ScanResult
 
 
 def to_json(result: ScanResult) -> str:
@@ -25,5 +26,14 @@ def to_json(result: ScanResult) -> str:
             {**finding.model_dump(mode="json"), "level": finding.level.value}
             for finding in result.findings
         ],
+    }
+    return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
+
+
+def columns_to_json(columns: Sequence[ColumnReport]) -> str:
+    document = {
+        "tool": "veilo",
+        "version": __version__,
+        "columns": [column.model_dump(mode="json") for column in columns],
     }
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"

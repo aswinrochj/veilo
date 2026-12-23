@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veilo data inventory</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f6f7f5; --panel: #ffffff; --text: #1c2321; --muted: #5b6763; --line: #dde2df;
+    --accent: #0f6b5c; --error: #a32a1c; --warning: #7a5200;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #121716; --panel: #1a211f; --text: #e6ebe9; --muted: #9aa7a2; --line: #2e3835;
+      --accent: #5cc4b0; --error: #ff8d7d; --warning: #e8b44f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.75rem; margin: 0; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 2.5rem 0 .75rem; }
+  p { margin: .25rem 0 0; color: var(--muted); max-width: 65ch; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1px;
+       margin: 2rem 0 0; background: var(--line); border: 1px solid var(--line); }
+  dl div { background: var(--panel); padding: .9rem 1rem; }
+  dt { color: var(--muted); font-size: .875rem; }
+  dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
+  th, td { text-align: left; padding: .5rem 1rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .number { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font: .875em ui-monospace, monospace; overflow-wrap: anywhere; }
+  .error { color: var(--error); } .warning { color: var(--warning); }
+  .found { color: var(--accent); font-weight: 600; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .875rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Data inventory</h1>
+<p>Indian personal data found by Veilo on {{ created }}. Values are masked.</p>
+
+<dl>
+{% if scan is not none %}
+  <div><dt>Findings</dt><dd>{{ scan.findings | length }}</dd></div>
+  <div><dt>Files with findings</dt><dd>{{ file_count }}</dd></div>
+  <div><dt>Files scanned</dt><dd>{{ scan.files_scanned }}</dd></div>
+  <div><dt>Suppressed</dt><dd>{{ scan.suppressed }}</dd></div>
+  <div><dt>Scan time</dt><dd>{{ "%.2f" | format(scan.seconds) }} s</dd></div>
+{% endif %}
+{% if columns is not none %}
+  <div><dt>Personal data columns</dt><dd>{{ personal_columns }} of {{ columns | length }}</dd></div>
+{% endif %}
+</dl>
+
+{% if scan is not none %}
+{% if scan.unreadable %}
+<h2 class="error">Files that could not be read</h2>
+<p>These were not checked: {% for name in scan.unreadable %}<code>{{ name }}</code>{{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
+<h2>By type</h2>
+{% if by_entity %}
+<div class="scroll"><table>
+<tr><th>Type</th><th class="number">Findings</th></tr>
+{% for entity, count in by_entity %}<tr><td>{{ names[entity] }}</td><td class="number">{{ count }}</td></tr>
+{% endfor %}</table></div>
+
+<h2>Files with the most findings</h2>
+<div class="scroll"><table>
+<tr><th>File</th><th class="number">Findings</th></tr>
+{% for path, count in by_file %}<tr><td><code>{{ path }}</code></td><td class="number">{{ count }}</td></tr>
+{% endfor %}</table></div>
+
+<h2>All findings</h2>
+{% if scan.findings | length > findings | length %}
+<p>Showing the {{ findings | length }} highest scores of {{ scan.findings | length }}. The JSON report has all of them.</p>
+{% endif %}
+<div class="scroll"><table>
+<tr><th>Level</th><th>Type</th><th>Place</th><th>Masked value</th><th class="number">Score</th></tr>
+{% for f in findings %}<tr><td class="{{ f.level.value }}">{{ f.level.value }}</td><td>{{ names[f.entity] }}</td><td><code>{{ f.path }}:{{ f.line }}</code></td><td><code>{{ f.masked }}</code></td><td class="number">{{ "%.2f" | format(f.score) }}</td></tr>
+{% endfor %}</table></div>
+{% else %}
+<p>No personal data found in the scanned files.</p>
+{% endif %}
+{% endif %}
+
+{% if columns is not none %}
+<h2>Database columns</h2>
+<p>Based on a sample of up to 200 rows per table. Only text columns are checked.</p>
+<div class="scroll"><table>
+<tr><th>Column</th><th>Holds</th><th class="number">Rows sampled</th><th>Share of rows that match</th></tr>
+{% for c in columns %}<tr><td><code>{{ c.table }}.{{ c.column }}</code></td><td>{% if c.entity %}<span class="found">{{ names[c.entity] }}</span>{% elif c.shares %}A few values{% else %}Nothing found{% endif %}</td><td class="number">{{ c.sampled }}</td><td>{% for entity, share in c.shares.items() %}{{ names[entity] }} {{ "%.0f" | format(share * 100) }}%{{ ", " if not loop.last }}{% endfor %}</td></tr>
+{% endfor %}</table></div>
+{% endif %}
+
+<footer>Veilo {{ version }}. An engineering aid, not legal advice. A clean report does not prove that no personal data is present.</footer>
+</main>
+</body>
+</html>
