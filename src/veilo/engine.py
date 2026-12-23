@@ -79,9 +79,8 @@ class VeiloEngine:
 
     def __init__(self, config: VeiloConfig | None = None) -> None:
         self.config = config or VeiloConfig()
-        registry = RecognizerRegistry(
-            recognizers=build_recognizers(self.config), supported_languages=[LANGUAGE]
-        )
+        self._recognizers = build_recognizers(self.config)
+        registry = RecognizerRegistry(recognizers=self._recognizers, supported_languages=[LANGUAGE])
         self._analyzer = AnalyzerEngine(
             registry=registry,
             nlp_engine=NoNlpEngine(),
@@ -94,7 +93,9 @@ class VeiloEngine:
 
         `context` adds words that are not in the text itself, such as a database column name.
         """
-        if not _WORTH_CHECKING.search(text):
+        if not _WORTH_CHECKING.search(text) or not any(
+            recognizer.might_match(text) for recognizer in self._recognizers
+        ):
             return []
         results = self._analyzer.analyze(
             text=text, language=LANGUAGE, context=context, score_threshold=self.config.threshold

@@ -6,6 +6,7 @@ It also only raises scores. This one compares whole words and can lower scores t
 
 import re
 from collections.abc import Iterable, Sequence
+from functools import lru_cache
 
 from presidio_analyzer import EntityRecognizer, RecognizerResult
 from presidio_analyzer.context_aware_enhancers import ContextAwareEnhancer
@@ -46,10 +47,15 @@ def words_before(text: str, start: int, count: int) -> list[str]:
     return split_words(window)[-count:] if count else []
 
 
+@lru_cache(maxsize=1024)
+def _padded(phrase: str) -> str:
+    return f" {' '.join(split_words(phrase))} "
+
+
 def contains_phrase(words: Sequence[str], phrases: Iterable[str]) -> bool:
     """True if any phrase appears as whole, consecutive words."""
     joined = f" {' '.join(words)} "
-    return any(f" {' '.join(split_words(phrase))} " in joined for phrase in phrases)
+    return any(_padded(phrase) in joined for phrase in phrases)
 
 
 class VeiloContextEnhancer(ContextAwareEnhancer):

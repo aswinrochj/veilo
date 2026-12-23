@@ -50,6 +50,10 @@ class VeiloRecognizer(PatternRecognizer):
     def context_boost(self) -> float:
         return self.config.context_boost
 
+    def might_match(self, text: str) -> bool:
+        """A quick check that lets the engine skip lines with nothing in them."""
+        return self._compiled.search(text) is not None
+
     def score_match(self, value: str) -> float | None:
         """Return a score for a matched value, or None to reject it."""
         return self.BASE_SCORE

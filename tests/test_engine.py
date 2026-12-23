@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
+from bench.samples import load
 from veilo import synthetic
 from veilo.config import VeiloConfig, load_config
 from veilo.engine import VeiloEngine, resolve_overlaps
@@ -45,3 +48,10 @@ def test_config_file(tmp_path):
     (tmp_path / ".veilo.toml").write_text("treshold = 0.7\n")
     with pytest.raises(ValidationError):
         load_config(tmp_path)
+
+
+def test_skipping_empty_lines_never_changes_the_result(engine):
+    """The engine skips Presidio when no pattern matches. Compare with never skipping."""
+    for sample in load(Path("bench/v1/logs.jsonl"))[:500]:
+        full = engine._analyzer.analyze(sample.text, "en", score_threshold=0.5)
+        assert bool(engine.detect(sample.text)) == bool(full)
