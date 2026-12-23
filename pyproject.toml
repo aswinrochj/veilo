@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "veilo"
+version = "0.1.0"
+description = "Finds, reports and redacts Indian personal data in code, logs and databases"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Aswin Roch J" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "presidio-analyzer",
+    "presidio-anonymizer",
+    "spacy",
+    "python-stdnum",
+    "faker",
+    "fastapi",
+    "uvicorn",
+    "pydantic>=2",
+    "typer",
+    "rich",
+    "sqlalchemy>=2",
+    "psycopg[binary]",
+    "jinja2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "hypothesis", "ruff", "mypy", "pre-commit", "httpx", "jsonschema"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+veilo = ["py.typed", "report/templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["bench/v1"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]

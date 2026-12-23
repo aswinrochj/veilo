@@ -141,3 +141,8 @@ Changes made since the first version of this spec.
    short values such as pincodes, and must be listed as a known limitation.
 4. **Action testing without a push.** The Action's Docker container is run locally against a test
    git repo. Trying it on a real GitHub PR is a manual step for the owner.
+5. **pip and venv instead of uv.** Standard tools are easier for contributors. Exact versions are pinned in
+   requirements.lock, which replaces uv.lock.
+6. **Invalid checksums are rejected.** "Base 0.4, 0.6 if valid" left open what happens to an Aadhaar
+   that fails Verhoeff. It is dropped, as Presidio itself does; otherwise a context word would lift
+   it to 0.75 and report a number that cannot be an Aadhaar.

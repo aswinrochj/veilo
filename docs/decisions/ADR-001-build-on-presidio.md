@@ -34,7 +34,13 @@ come from python-stdnum.
   context is our own code.
 - Presidio upgrades can change scores. We lock versions and re-run the benchmark after upgrades.
 
-## To confirm in Phase 1
+## Confirmed against Presidio 2.2.366
 
-The points about Presidio's behaviour come from general knowledge of the library. Check them
-against the installed version and correct this ADR if any are wrong.
+- Stock context matching uses substrings: "pan" matches "company" and "uid" matches "uuid". It can
+  only raise scores. We replace it with our own whole-word enhancer, which can also lower them.
+- A passed checksum always becomes 1.0 and a failed one 0. We override this so that a valid Aadhaar
+  without context stays at 0.6.
+- Presidio runs a spaCy model on every text by default. Our recognizers do not need it, so our
+  engine plugs in an empty one.
+- The Aadhaar, PAN and GSTIN recognizers ship disabled, which gives us two fair baselines: stock,
+  and stock with the Indian recognizers enabled.
