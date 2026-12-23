@@ -8,7 +8,7 @@ class MobileRecognizer(VeiloRecognizer):
     ENTITY = Entity.MOBILE
     REGEX = NOT_AFTER_ALNUM + r"(?:\+?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}" + NOT_BEFORE_ALNUM
     BASE_SCORE = 0.3
-    CONTEXT = ("mobile", "phone", "contact", "whatsapp", "mob")
+    CONTEXT = ("mobile", "phone", "contact", "whatsapp", "mob", "cell")
 
     def score_match(self, value: str) -> float | None:
         number = normalise(value)[-10:]

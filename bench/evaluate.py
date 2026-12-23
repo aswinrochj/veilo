@@ -129,7 +129,7 @@ def evaluate(data: Path, speed_lines: int = 60_000) -> dict[str, Any]:
     stock_scored = systems.run_presidio(stock, texts, artifacts)
     indian_scored = systems.run_presidio(indian, texts, artifacts)
 
-    results = {VEILO: summarise(samples, systems.run_veilo(engine, texts), list(Entity))}
+    results = {VEILO: summarise(samples, systems.run_veilo(engine, samples), list(Entity))}
     for name, analyzer, scored in (
         ("Presidio stock", stock, stock_scored),
         ("Presidio + Indian", indian, indian_scored),

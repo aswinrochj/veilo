@@ -8,7 +8,8 @@ from pathlib import Path
 
 from bench import metrics
 from bench.evaluate import pct, table
-from bench.samples import Span, load
+from bench.samples import load
+from bench.systems import run_veilo
 from veilo.config import VeiloConfig
 from veilo.engine import VeiloEngine
 
@@ -18,10 +19,7 @@ def sweep(data: Path, thresholds: list[float]) -> str:
     rows = []
     for threshold in thresholds:
         engine = VeiloEngine(VeiloConfig(threshold=threshold))
-        predictions = [
-            [Span(start=d.start, end=d.end, entity=d.entity) for d in engine.detect(s.text)]
-            for s in samples
-        ]
+        predictions = run_veilo(engine, samples)
         overall = metrics.total(metrics.score(samples, predictions, metrics.exact))
         rates = metrics.false_positive_rates(samples, predictions).values()
         flagged = sum(f for f, _ in rates) / max(sum(n for _, n in rates), 1)

@@ -12,6 +12,7 @@ from veilo.models import Detection, Entity
 from veilo.redact.fake import fake_value, is_fake
 from veilo.redact.hash import hash_value
 from veilo.redact.mask import mask
+from veilo.tabular import Header
 
 SALT_VARIABLE = "VEILO_SALT"
 MAX_PASSES = 10
@@ -57,7 +58,9 @@ class Redactor:
         value = text[found.start : found.end]
         return self.mode is RedactMode.FAKE and any(is_fake(e, value, self.salt) for e in Entity)
 
-    def redact(self, text: str, skip: frozenset[Entity] = frozenset()) -> tuple[str, int]:
+    def redact(
+        self, text: str, skip: frozenset[Entity] = frozenset(), header: Header | None = None
+    ) -> tuple[str, int]:
         """Return the new text and how many values were replaced.
 
         Replacing one value can reveal another that it was overlapping, so repeat until nothing is
@@ -67,7 +70,7 @@ class Redactor:
         for _ in range(MAX_PASSES):
             found = [
                 d
-                for d in self.engine.detect(text)
+                for d in self.engine.detect_line(text, header)
                 if d.entity not in skip and not self._is_done(text, d)
             ]
             if not found:

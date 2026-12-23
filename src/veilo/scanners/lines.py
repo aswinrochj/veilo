@@ -4,11 +4,14 @@ from veilo.engine import VeiloEngine
 from veilo.models import Finding
 from veilo.redact.mask import mask
 from veilo.suppress import inline_ignores
+from veilo.tabular import Header
 
 
-def scan_line(engine: VeiloEngine, line: str, path: str, number: int) -> tuple[list[Finding], int]:
+def scan_line(
+    engine: VeiloEngine, line: str, path: str, number: int, header: Header | None = None
+) -> tuple[list[Finding], int]:
     """Return the findings on a line and how many were suppressed by a comment."""
-    detections = engine.detect(line)
+    detections = engine.detect_line(line, header)
     if not detections:
         return [], 0
     ignored = inline_ignores(line)

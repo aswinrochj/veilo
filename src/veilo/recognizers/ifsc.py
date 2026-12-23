@@ -13,7 +13,7 @@ class IfscRecognizer(VeiloRecognizer):
     ENTITY = Entity.IFSC
     REGEX = NOT_AFTER_ALNUM + r"[A-Za-z]{4}0[A-Za-z0-9]{6}" + NOT_BEFORE_ALNUM
     BASE_SCORE = 0.4
-    CONTEXT = ("ifsc", "branch", "bank")
+    CONTEXT = ("ifsc", "branch", "bank", "rtgs")
 
     def score_match(self, value: str) -> float | None:
         return None if has_mixed_case(value) else self.BASE_SCORE

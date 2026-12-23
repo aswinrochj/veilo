@@ -8,7 +8,7 @@ class PincodeRecognizer(VeiloRecognizer):
     ENTITY = Entity.PINCODE
     REGEX = NOT_AFTER_ALNUM + r"[1-9]\d{2} ?\d{3}" + NOT_BEFORE_ALNUM
     BASE_SCORE = 0.1
-    CONTEXT = ("pin", "pincode", "postal")
+    CONTEXT = ("pin", "pincode", "postal", "zip")
 
     @property
     def context_boost(self) -> float:

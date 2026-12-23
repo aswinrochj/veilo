@@ -10,9 +10,10 @@ from presidio_analyzer.predefined_recognizers import (
     InPanRecognizer,
 )
 
-from bench.samples import Span
+from bench.samples import Sample, Span
 from veilo.engine import VeiloEngine
 from veilo.models import Entity
+from veilo.tabular import Header
 
 # Presidio has no Indian mobile entity, but its phone recognizer supports Indian numbers.
 PRESIDIO_NAMES = {
@@ -64,11 +65,22 @@ def run_presidio(
     ]
 
 
-def run_veilo(engine: VeiloEngine, texts: Iterable[str]) -> list[list[Span]]:
-    return [
-        [Span(start=d.start, end=d.end, entity=d.entity) for d in engine.detect(text)]
-        for text in texts
-    ]
+def run_veilo(engine: VeiloEngine, samples: Iterable[Sample]) -> list[list[Span]]:
+    """Scan each sample the way the file scanner would. CSV samples count as .csv files."""
+    results = []
+    for sample in samples:
+        found, offset, header = [], 0, None
+        lines = sample.text.split("\n")
+        if sample.source == "csv":
+            header = Header.read(lines[0])
+        for line in lines:
+            found += [
+                Span(start=d.start + offset, end=d.end + offset, entity=d.entity)
+                for d in engine.detect_line(line, header)
+            ]
+            offset += len(line) + 1
+        results.append(found)
+    return results
 
 
 def at_least(scored: list[list[Scored]], threshold: float) -> list[list[Span]]:

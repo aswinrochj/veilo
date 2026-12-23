@@ -10,6 +10,7 @@ from veilo.models import ScanResult
 from veilo.scanners.lines import scan_line
 from veilo.scanners.logs import GZIP_SUFFIX, read_lines
 from veilo.suppress import IgnoreRules
+from veilo.tabular import CSV_SUFFIXES, Header
 
 SKIP_FOLDERS = frozenset((".git", "node_modules", ".venv"))
 SNIFF_BYTES = 8192
@@ -52,8 +53,11 @@ def scan_path(engine: VeiloEngine, root: Path, base: Path | None = None) -> Scan
             if too_big or (is_binary(path) and not compressed):
                 result.files_ignored += 1
                 continue
+            header = None
             for number, line in read_lines(path):
-                findings, suppressed = scan_line(engine, line, name, number)
+                if number == 1 and path.suffix.lower() in CSV_SUFFIXES:
+                    header = Header.read(line)
+                findings, suppressed = scan_line(engine, line, name, number, header)
                 result.findings += findings
                 result.suppressed += suppressed
             result.files_scanned += 1

@@ -13,6 +13,7 @@ from veilo.config import VeiloConfig
 from veilo.context import VeiloContextEnhancer
 from veilo.models import Detection, Entity
 from veilo.recognizers import build_recognizers
+from veilo.tabular import Header
 
 LANGUAGE = "en"
 # Every ID we look for has a digit or an @, so other lines can be skipped at once.
@@ -104,3 +105,14 @@ class VeiloEngine:
             Detection(entity=Entity(r.entity_type), start=r.start, end=r.end, score=r.score)
             for r in results
         )
+
+    def detect_line(self, line: str, header: Header | None = None) -> list[Detection]:
+        """Detect in one line. In a CSV file, each cell gets its column name as context."""
+        row = header.split(line) if header else None
+        if row is None:
+            return self.detect(line)
+        return [
+            d.model_copy(update={"start": d.start + start, "end": d.end + start})
+            for name, start, end in row
+            for d in self.detect(line[start:end], context=[name])
+        ]

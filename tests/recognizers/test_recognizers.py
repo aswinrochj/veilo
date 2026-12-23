@@ -138,3 +138,27 @@ def test_ifsc_fifth_character_must_be_zero(engine):
 
 def test_pincode_cannot_start_with_zero(engine):
     assert found(engine, "pincode 012345") == []
+
+
+def test_the_closest_label_decides(engine, rng):
+    first, second = synthetic.aadhaar(rng), synthetic.aadhaar(rng)
+    text = f"aadhaar {first}, order_id {second}"
+    assert found(engine, text) == [(Entity.AADHAAR, first, 0.95)]
+    assert found(engine, f"order for aadhaar {first}") == [(Entity.AADHAAR, first, 0.95)]
+    assert found(engine, f"aadhaar order {first}") == []
+
+
+def test_label_after_the_value(engine, rng):
+    value = synthetic.mobile(rng)
+    assert found(engine, f"{value} is my mobile") == [(Entity.MOBILE, value, 0.65)]
+    assert found(engine, f"{value}, mobile=none") == []
+
+
+def test_aadhaar_next_to_other_numbers(engine, rng):
+    n = synthetic.aadhaar(rng)
+    assert found(engine, f"aadhaar {n} 148 INFO") == [(Entity.AADHAAR, n, 0.95)]
+
+
+def test_plus_91_is_never_an_aadhaar(engine, rng):
+    for _ in range(200):
+        assert found(engine, f"value +91{synthetic.mobile(rng)}") == []

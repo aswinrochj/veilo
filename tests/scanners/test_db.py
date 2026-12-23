@@ -54,6 +54,16 @@ def test_thirty_percent_is_enough(engine, rng):
     assert classify_column(engine, "t", "c", []).entity is None
 
 
+def test_shape_alone_needs_nearly_every_value(engine, rng):
+    mobiles = [synthetic.mobile(rng) for _ in range(20)]
+    assert classify_column(engine, "t", "alt_no", mobiles).entity is Entity.MOBILE
+    assert classify_column(engine, "t", "alt_no", mobiles[:19]).entity is None
+    assert classify_column(engine, "t", "alt_no", [*mobiles, "x", "y"]).entity is None
+    assert classify_column(engine, "t", "ref_no", mobiles).entity is None
+    pins = [synthetic.pincode(rng) for _ in range(50)]
+    assert classify_column(engine, "t", "amount", pins).entity is None
+
+
 def test_odd_table_names(engine, rng, tmp_path):
     db = sqlite3.connect(tmp_path / "a.db")
     db.execute('CREATE TABLE "order; drop" ("pan no" TEXT, n INTEGER)')

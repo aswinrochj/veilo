@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from veilo.redact import Redactor
 from veilo.scanners.files import is_binary, walk
 from veilo.suppress import inline_ignores
+from veilo.tabular import CSV_SUFFIXES, Header
 
 
 class RedactResult(BaseModel):
@@ -18,11 +19,13 @@ class RedactResult(BaseModel):
     skipped: list[str] = Field(default_factory=list)
 
 
-def redact_lines(redactor: Redactor, text: str) -> tuple[str, int]:
+def redact_lines(redactor: Redactor, text: str, is_csv: bool = False) -> tuple[str, int]:
     """Redact line by line, exactly as the scanner reads, keeping every line ending."""
     parts, total = [], 0
-    for line in text.split("\n"):
-        new, count = redactor.redact(line, skip=inline_ignores(line))
+    lines = text.split("\n")
+    header = Header.read(lines[0].rstrip("\r")) if is_csv else None
+    for line in lines:
+        new, count = redactor.redact(line, inline_ignores(line), header)
         parts.append(new)
         total += count
     return "\n".join(parts), total
@@ -62,7 +65,7 @@ def redact_path(redactor: Redactor, source: Path, target: Path) -> RedactResult:
         except UnicodeDecodeError:
             result.skipped.append(name)
             continue
-        new, count = redact_lines(redactor, text)
+        new, count = redact_lines(redactor, text, path.suffix.lower() in CSV_SUFFIXES)
         result.replaced += count
         result.files_changed += bool(count)
         if count or destination != path:
