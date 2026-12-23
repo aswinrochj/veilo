@@ -33,7 +33,8 @@ flowchart LR
 ```
 
 About 1 in 10 random 12-digit numbers pass the Aadhaar checksum, so a checksum alone is not enough.
-Veilo also reads the words before a value: `aadhaar=` raises the score and `order_id=` lowers it.
+Veilo also reads the words around a value, and the closest label decides: `aadhaar=` raises the score
+and `order_id=` lowers it.
 
 ## Install and use
 
@@ -43,7 +44,7 @@ Needs Python 3.12.
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.lock -e .
 veilo scan demo-repo
-veilo inventory --db-url sqlite:///clinic.db --format html --out inventory.html
+veilo inventory --db-url sqlite:///your.db --format html --out inventory.html
 veilo redact demo-repo --mode mask --out clean-copy
 ```
 
@@ -91,8 +92,47 @@ Inputs: `paths`, `threshold`, `fail-on` and `diff-only`. There is also a
 
 ## Benchmark
 
-<!-- benchmark:start -->
-<!-- benchmark:end -->
+All data is synthetic, and the numbers come from running `bench/evaluate.py`. There are two frozen
+datasets:
+
+- **v1** (3,120 samples) includes real LogHub log lines with synthetic IDs added. Its wording is close
+  to what the rules were tuned on.
+- **v2** (1,224 samples) uses different wording, and was frozen before the rules were improved.
+
+F1 score, exact match, all seven entities. Higher is better:
+
+| System | v1 | v2 |
+|---|---|---|
+| **Veilo** | **93.5%** | **85.7%** on unseen wording, 90.0% today* |
+| Presidio + its Indian recognizers, score ≥ 0.5 | 62.2% | 58.6% |
+| Presidio + its Indian recognizers | 34.4% | 57.9% |
+| Presidio stock | 19.7% | 23.1% |
+
+\* After the 85.7% measurement I added common words such as "tel" and "postcode". Some of them appear
+in v2, so 85.7% is the fairer number.
+
+Presidio has no recognizer for UPI, IFSC or pincode, which lowers its totals. This is the fairer
+comparison, per entity on v1:
+
+| Entity | Veilo precision | Veilo recall | Veilo F1 | Presidio + Indian F1 (≥ 0.5) |
+|---|---|---|---|---|
+| Aadhaar | 99.1% | 99.5% | 99.3% | 96.1% |
+| PAN | 91.3% | 100.0% | 95.5% | 87.6% |
+| GSTIN | 100.0% | 100.0% | 100.0% | 86.8% |
+| UPI | 100.0% | 100.0% | 100.0% | not supported |
+| IFSC | 100.0% | 73.6% | 84.8% | not supported |
+| Mobile | 100.0% | 75.0% | 85.7% | 63.0% |
+| Pincode | 100.0% | 74.9% | 85.6% | not supported |
+
+| Other measurements | Veilo | Presidio + Indian (≥ 0.5) |
+|---|---|---|
+| Look-alikes wrongly flagged, v1 | 1.3% | 9.6% |
+| Look-alikes wrongly flagged, v2 | 13.2% | 25.5% |
+| Log lines per second, one process | 11,677 | 100 |
+| Database columns classified correctly | 18 of 18 | not measured |
+
+Most of the speed difference is the spaCy language model, which Presidio runs on every line and Veilo
+does not need. Memory stayed at 132 MB for both a 2.5 MB and a 25.1 MB log.
 
 Run it yourself with `veilo bench`.
 
@@ -108,7 +148,9 @@ Run it yourself with `veilo bench`.
   accuracy on real systems.
 - Only English context words are understood. There is no OCR and no Tamil or Hindi script support.
 - IFSC codes, mobile numbers and pincodes are found only when a word near them says what they are.
-- PAN has no public checksum, so other codes with the same shape can be reported.
+- PAN has no public checksum, so other codes with the same shape can be reported. In v2, all 54 of
+  them were.
+- CSV headers are used when scanning files, but not when scanning a git diff.
 - Database scans read text columns only. An Aadhaar stored as a number is not found.
 - `fake` mode leaves a real value alone if it matches our hidden pattern by chance: about 1 in 1,000
   for pincodes and 1 in 100,000 for mobile and Aadhaar numbers.
@@ -117,6 +159,9 @@ Run it yourself with `veilo bench`.
 ## What didn't work
 
 - **Presidio's own context matching.** It matches parts of words, so "pan" matched "company".
+- **Trusting one benchmark.** The Phase 5 changes raised F1 by 10.2 points on v1 but only 2.8 on v2.
+- **Lowering the score for any "order" in the line.** It hid real Aadhaar numbers, and Presidio beat
+  Veilo on Aadhaar until the closest label decided.
 - **Making the engine faster by skipping work.** Skipping lines with no match and caching phrases
   gained only about 7%. Using more processes helped more, but only on large files.
 - **A Dockerfile inside `action/`.** GitHub builds from the Dockerfile's own folder, so it could not

@@ -146,3 +146,9 @@ Changes made since the first version of this spec.
 6. **Invalid checksums are rejected.** "Base 0.4, 0.6 if valid" left open what happens to an Aadhaar
    that fails Verhoeff. It is dropped, as Presidio itself does; otherwise a context word would lift
    it to 0.75 and report a number that cannot be an Aadhaar.
+7. **Context rules improved in Phase 5.** The closest label decides, CSV headers count as labels, and
+   words after a value can count. See the update in ADR-002.
+8. **Where truth data lives.** There is no bench/truth/. The correct answers are stored with each
+   sample in bench/v1 and bench/v2.
+9. **Action Dockerfile.** It is Dockerfile.action at the top level, because GitHub builds from the
+   Dockerfile's own folder and it needs the source code.

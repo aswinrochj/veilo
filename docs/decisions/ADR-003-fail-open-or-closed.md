@@ -32,8 +32,8 @@ did not write them.
 
 ## Why
 
-- In bench/v1, 0.3% of hard negatives scored 0.55 or more, and none scored 0.65 or more. At 0.8 a
-  false alarm should be rare, so a block is worth taking seriously.
+- In bench/v1 and bench/v2, no hard negative scored 0.65 or more. At 0.8 a false alarm should be
+  rare, so a block is worth taking seriously.
 - A full scan of an old project could report hundreds of old leaks at once. Teams can clean those up
   separately with `veilo scan .`.
 

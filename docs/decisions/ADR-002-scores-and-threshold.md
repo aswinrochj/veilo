@@ -51,3 +51,27 @@ rather than choosing a threshold that suits a gap in our own test data.
 - IFSC, mobile and pincode are never found without a label. This is the main cause of missed values.
 - PAN is reported on structure alone, so part numbers with the same shape are flagged (44 of 60).
 - Users can change the threshold in `.veilo.toml`.
+
+## Update after Phase 5
+
+The scores and the threshold did not change. The meaning of "near" did:
+
+- The closest label decides. If it describes this entity, the score goes up; if it is a word like
+  "order", down; if it describes another entity, no change.
+- A label that is followed by its own value stops counting.
+- If there is no label before the value, up to three words after it are checked.
+- In a CSV file, the column name counts as a label.
+
+The numbers in the Evidence section above are from before this change. bench/v2 has the IFSC
+look-alikes that v1 lacks, and it supports keeping 0.5:
+
+| Dataset | Threshold | F1 | Hard negatives flagged |
+|---|---|---|---|
+| v1 | 0.40 | 95.3% | 1.6% |
+| v1 | 0.50 | 93.5% | 1.3% |
+| v2 | 0.40 | 89.6% | 25.7% |
+| v2 | 0.50 | 90.0% | 13.2% |
+| v2 | 0.55 | 88.7% | 0.7% |
+
+On v2, 0.55 almost removes false alarms, because it stops reporting a PAN without a label. Projects
+that find 0.5 too noisy should try it.
