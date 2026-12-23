@@ -1,0 +1,26 @@
+# Veilo checks its own pull requests. Also the example to copy into another repository.
+name: Veilo
+
+on: pull_request
+
+permissions:
+  contents: read
+  security-events: write # needed to upload SARIF
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the diff needs the history of both branches
+      - id: veilo
+        uses: ./action # in another repository: OWNER/veilo/action@TAG
+        with:
+          fail-on: error
+      - uses: github/codeql-action/upload-sarif@v3
+        # Upload even when Veilo fails the job, because that is when the findings matter. Pull
+        # requests from forks have no permission to upload.
+        if: always() && steps.veilo.outputs.sarif && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          sarif_file: ${{ steps.veilo.outputs.sarif }}

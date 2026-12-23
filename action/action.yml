@@ -1,0 +1,35 @@
+name: Veilo
+description: Find Indian personal data (Aadhaar, PAN, UPI and more) and block new leaks in pull requests
+author: Aswin Roch J
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  paths:
+    description: Files or folders to scan, separated by spaces
+    default: "."
+  threshold:
+    description: Lowest score to report, from 0 to 1
+    default: "0.5"
+  fail-on:
+    description: Lowest level that fails the job (warning, error or never)
+    default: error
+  diff-only:
+    description: In a pull request, scan only the lines it adds. Needs checkout with fetch-depth 0
+    default: "true"
+
+outputs:
+  sarif:
+    description: Path of the SARIF file
+
+runs:
+  using: docker
+  # GitHub builds from the folder that holds the Dockerfile. It sits at the top of the repository,
+  # because it has to copy the Veilo source code.
+  image: ../Dockerfile.action
+  env:
+    VEILO_PATHS: ${{ inputs.paths }}
+    VEILO_THRESHOLD: ${{ inputs.threshold }}
+    VEILO_FAIL_ON: ${{ inputs.fail-on }}
+    VEILO_DIFF_ONLY: ${{ inputs.diff-only }}

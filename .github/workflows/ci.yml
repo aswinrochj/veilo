@@ -27,3 +27,13 @@ jobs:
         run: |
           python -m bench.evaluate --data bench/v1 --report out/bench.md --speed-lines 2000
           cat out/bench.md >> "$GITHUB_STEP_SUMMARY"
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The action must block the demo pull request
+        run: |
+          code=0
+          action/try-local.sh || code=$?
+          test "$code" -eq 1

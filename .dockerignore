@@ -1,0 +1,8 @@
+*
+!src
+!action/entrypoint.sh
+!pyproject.toml
+!requirements.lock
+!README.md
+!LICENSE
+**/__pycache__
