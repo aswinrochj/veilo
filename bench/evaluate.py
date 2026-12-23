@@ -246,7 +246,9 @@ def render(run: dict[str, Any]) -> str:
                 for c in run["database"]["columns"]
                 if c["truth"] != c["predicted"]
             ],
-        ),
+        )
+        if run["database"]["correct"] < run["database"]["total"]
+        else "",
         "## Speed on log lines\n",
         table(
             ["System", "Lines/second", "MB/minute", "Lines timed"],
