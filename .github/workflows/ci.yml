@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - run: pip install -r requirements.lock -e .
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest --cov=veilo --cov-fail-under=80
+      - name: Benchmark smoke run
+        run: |
+          python -m bench.evaluate --data bench/v1 --report out/bench.md --speed-lines 2000
+          cat out/bench.md >> "$GITHUB_STEP_SUMMARY"
