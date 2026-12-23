@@ -16,7 +16,7 @@ class AadhaarRecognizer(VeiloRecognizer):
     )
     BASE_SCORE = 0.4
     VALID_SCORE = 0.6
-    CONTEXT = ("aadhaar", "aadhar", "uid", "uidai", "adhaar")
+    CONTEXT = ("aadhaar", "aadhar", "uid", "uidai", "adhaar", "adhar")
 
     def score_match(self, value: str) -> float | None:
         return self.VALID_SCORE if aadhaar.is_valid(normalise(value)) else None
