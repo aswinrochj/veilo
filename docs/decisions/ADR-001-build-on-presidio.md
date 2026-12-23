@@ -1,4 +1,4 @@
-# ADR-001: Build on Microsoft Presidio
+# ADR-001: Build on Presidio
 
 - Status: accepted
 - Date: 2026-12-23

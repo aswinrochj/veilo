@@ -126,7 +126,7 @@ Run it yourself with `veilo bench`.
 
 | Project | Used for | Licence |
 |---|---|---|
-| [Presidio](https://github.com/microsoft/presidio) | Detection framework and benchmark baseline | MIT |
+| [Presidio](https://github.com/data-privacy-stack/presidio) | Detection framework and benchmark baseline | MIT |
 | [spaCy](https://spacy.io) and en_core_web_sm | Language model for the Presidio baselines | MIT |
 | [python-stdnum](https://arthurdejong.org/python-stdnum/) | Aadhaar, PAN and GSTIN checks | LGPL 2.1 or later |
 | [Faker](https://github.com/joke2k/faker) | Names and cities in the test data | MIT |

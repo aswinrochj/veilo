@@ -8,6 +8,7 @@ import json
 import random
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from faker import Faker
@@ -85,24 +86,39 @@ TEMPLATES: dict[str, list[str]] = {
 }
 
 
-def fill(rng: Rng, fake: Faker, source: str, label: str, value: str) -> tuple[str, int]:
+Negatives = dict[str, tuple[list[str], Callable[[Rng], str]]]
+
+
+@dataclass(frozen=True)
+class Recipe:
+    """The words and sentence shapes of one dataset."""
+
+    labels: dict[Entity, list[str]]
+    neutral: list[str]
+    templates: dict[str, list[str]]
+    negatives: Negatives
+
+
+def fill(
+    recipe: Recipe, rng: Rng, fake: Faker, source: str, label: str, value: str
+) -> tuple[str, int]:
     """Return the text and the position of the value in it."""
     marker = "\x00"
-    text = rng.choice(TEMPLATES[source]).format(
+    text = rng.choice(recipe.templates[source]).format(
         k=label, v=marker, name=fake.first_name(), city=fake.city()
     )
     return text.replace(marker, value), text.index(marker)
 
 
-def positives(rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
+def positives(recipe: Recipe, rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
     samples = []
     for entity in Entity:
-        for source in TEMPLATES:
+        for source in recipe.templates:
             for index in range(per_source * 3):
                 context = index < per_source * 2  # two thirds have a label
                 value = VALUES[entity](rng)
-                label = rng.choice(LABELS[entity] if context else NEUTRAL)
-                text, start = fill(rng, fake, source, label, value)
+                label = rng.choice(recipe.labels[entity] if context else recipe.neutral)
+                text, start = fill(recipe, rng, fake, source, label, value)
                 samples.append(
                     Sample(
                         text=text,
@@ -116,14 +132,14 @@ def positives(rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
     return samples
 
 
-def mixed_records(rng: Rng, fake: Faker, count: int) -> list[Sample]:
+def mixed_records(recipe: Recipe, rng: Rng, fake: Faker, count: int) -> list[Sample]:
     """One line holding several kinds of personal data."""
     samples = []
     for _ in range(count):
         text, spans = f"customer name={fake.first_name()}", []
         for entity in rng.sample(list(Entity), 3):
             value = VALUES[entity](rng)
-            text += f" {rng.choice(LABELS[entity])}="
+            text += f" {rng.choice(recipe.labels[entity])}="
             spans.append(Span(start=len(text), end=len(text) + len(value), entity=entity))
             text += value
         samples.append(
@@ -168,7 +184,7 @@ def hex_token(rng: Rng) -> str:
 
 
 # category -> (labels that give context, value maker). Invalid IDs carry the label of the real ID.
-NEGATIVES: dict[str, tuple[list[str], Callable[[Rng], str]]] = {
+NEGATIVES: Negatives = {
     "invalid_aadhaar": (LABELS[Entity.AADHAAR], bad_aadhaar),
     "invalid_gstin": (LABELS[Entity.GSTIN], bad_gstin),
     "invalid_pan": (LABELS[Entity.PAN], bad_pan),
@@ -196,14 +212,14 @@ NEGATIVES: dict[str, tuple[list[str], Callable[[Rng], str]]] = {
 }
 
 
-def hard_negatives(rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
+def hard_negatives(recipe: Recipe, rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
     samples = []
-    for category, (labels, make) in NEGATIVES.items():
-        for source in TEMPLATES:
+    for category, (labels, make) in recipe.negatives.items():
+        for source in recipe.templates:
             for index in range(per_source * 3):
                 context = index < per_source * 2
-                label = rng.choice(labels if context else NEUTRAL)
-                text, _ = fill(rng, fake, source, label, make(rng))
+                label = rng.choice(labels if context else recipe.neutral)
+                text, _ = fill(recipe, rng, fake, source, label, make(rng))
                 samples.append(
                     Sample(
                         text=text,
@@ -217,13 +233,16 @@ def hard_negatives(rng: Rng, fake: Faker, per_source: int) -> list[Sample]:
     return samples
 
 
-def build(seed: int, per_source: int = 10) -> list[Sample]:
+V1 = Recipe(LABELS, NEUTRAL, TEMPLATES, NEGATIVES)
+
+
+def build(seed: int, per_source: int = 10, recipe: Recipe = V1) -> list[Sample]:
     rng = Rng(seed)
     fake = Faker("en_IN")
     fake.seed_instance(seed)
-    samples = positives(rng, fake, per_source)
-    samples += mixed_records(rng, fake, per_source * 6)
-    samples += hard_negatives(rng, fake, per_source // 2)
+    samples = positives(recipe, rng, fake, per_source)
+    samples += mixed_records(recipe, rng, fake, per_source * 6)
+    samples += hard_negatives(recipe, rng, fake, per_source // 2)
     rng.shuffle(samples)
     return samples
 
