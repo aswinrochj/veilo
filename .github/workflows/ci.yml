@@ -37,3 +37,14 @@ jobs:
           code=0
           action/try-local.sh || code=$?
           test "$code" -eq 1
+
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t veilo-api .
+      - name: The service must answer
+        run: |
+          docker run -d --name api -p 8000:8000 veilo-api
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
+          test "$(docker exec api id -u)" -ne 0
