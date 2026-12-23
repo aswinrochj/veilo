@@ -44,7 +44,7 @@ class VeiloRecognizer(PatternRecognizer):
             patterns=[Pattern(self.ENTITY.value, self.REGEX, self.BASE_SCORE)],
             context=list(self.CONTEXT),
         )
-        self._compiled = re.compile(self.REGEX)
+        self._compiled = re.compile(self.REGEX, re.ASCII)
 
     @property
     def context_boost(self) -> float:

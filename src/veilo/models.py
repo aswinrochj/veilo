@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Entity(StrEnum):
@@ -64,3 +64,26 @@ class Finding(BaseModel):
     @property
     def level(self) -> Level:
         return level_for(self.score)
+
+
+class ScanResult(BaseModel):
+    """Everything one scan learned. Unreadable files are listed, so a failure is never silent."""
+
+    findings: list[Finding] = Field(default_factory=list)
+    suppressed: int = 0
+    files_scanned: int = 0
+    files_ignored: int = 0
+    unreadable: list[str] = Field(default_factory=list)
+    seconds: float = 0.0
+
+
+class ColumnReport(BaseModel):
+    """What one database column seems to hold. Never contains a value from the database."""
+
+    model_config = ConfigDict(frozen=True)
+
+    table: str
+    column: str
+    sampled: int
+    entity: Entity | None = None  # set when enough of the samples match
+    shares: dict[Entity, float] = Field(default_factory=dict)  # every entity seen, even rarely

@@ -1,5 +1,6 @@
 """The detection engine: Presidio, set up with our recognizers and our context rules."""
 
+import re
 from collections.abc import Iterable, Iterator
 from typing import Any
 
@@ -14,6 +15,8 @@ from veilo.models import Detection, Entity
 from veilo.recognizers import build_recognizers
 
 LANGUAGE = "en"
+# Every ID we look for has a digit or an @, so other lines can be skipped at once.
+_WORTH_CHECKING = re.compile(r"[0-9@]")
 
 
 class NoNlpEngine(NlpEngine):
@@ -91,6 +94,8 @@ class VeiloEngine:
 
         `context` adds words that are not in the text itself, such as a database column name.
         """
+        if not _WORTH_CHECKING.search(text):
+            return []
         results = self._analyzer.analyze(
             text=text, language=LANGUAGE, context=context, score_threshold=self.config.threshold
         )
