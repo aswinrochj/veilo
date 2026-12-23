@@ -7,6 +7,7 @@ import argparse
 import json
 import platform
 import subprocess
+import tempfile
 import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -14,10 +15,11 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
-from bench import metrics, systems
+from bench import clinic, metrics, systems
 from bench.samples import Sample, load
 from veilo.engine import VeiloEngine
 from veilo.models import Entity
+from veilo.scanners import scan_database, scan_log
 
 VEILO = "Veilo"
 
@@ -59,19 +61,49 @@ def summarise(
     return result
 
 
-def throughput(scan: Callable[[str], object], lines: Sequence[str], repeats: int = 3) -> Any:
-    """Best of several runs, because other programs can only ever make a run slower."""
+def throughput(scan: Callable[[str], object], lines: Sequence[str]) -> dict[str, float]:
     size = sum(len(line.encode()) + 1 for line in lines)
-    best = float("inf")
-    for _ in range(repeats):
-        start = time.perf_counter()
-        for line in lines:
-            scan(line)
-        best = min(best, time.perf_counter() - start)
+    start = time.perf_counter()
+    for line in lines:
+        scan(line)
+    seconds = time.perf_counter() - start
     return {
         "lines": len(lines),
-        "lines_per_second": len(lines) / best,
-        "mb_per_minute": size / 1e6 / best * 60,
+        "lines_per_second": len(lines) / seconds,
+        "mb_per_minute": size / 1e6 / seconds * 60,
+    }
+
+
+def log_file_speed(engine: VeiloEngine, lines: Sequence[str], workers: int) -> dict[str, float]:
+    """Time the real log scanner on a real file: reading, detecting and masking."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "big.log"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        seconds = min(scan_log(engine, path, workers).seconds for _ in range(2))
+        return {
+            "lines": len(lines),
+            "lines_per_second": len(lines) / seconds,
+            "mb_per_minute": path.stat().st_size / 1e6 / seconds * 60,
+        }
+
+
+def database_columns(engine: VeiloEngine) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "clinic.db"
+        clinic.build(path)
+        reports = scan_database(engine, f"sqlite:///{path}")
+    columns = [
+        {
+            "column": f"{r.table}.{r.column}",
+            "truth": clinic.TRUTH[(r.table, r.column)],
+            "predicted": r.entity,
+        }
+        for r in reports
+    ]
+    return {
+        "columns": columns,
+        "correct": sum(c["truth"] == c["predicted"] for c in columns),
+        "total": len(columns),
     }
 
 
@@ -82,7 +114,7 @@ def git_commit() -> str:
     return run.stdout.strip() or "unknown"
 
 
-def evaluate(data: Path, speed_lines: int = 20_000) -> dict[str, Any]:
+def evaluate(data: Path, speed_lines: int = 60_000) -> dict[str, Any]:
     samples = [s for path in sorted(data.glob("*.jsonl")) for s in load(path)]
     if not samples:
         raise FileNotFoundError(f"no .jsonl files in {data}")
@@ -108,10 +140,11 @@ def evaluate(data: Path, speed_lines: int = 20_000) -> dict[str, Any]:
             results[label] = summarise(samples, predictions, systems.supported(analyzer))
 
     repeated = (log_lines * (speed_lines // len(log_lines) + 1))[:speed_lines]
-    few = repeated[: max(speed_lines // 40, 1)]  # Presidio is slow, so time it on fewer lines
+    few = repeated[: max(speed_lines // 120, 1)]  # Presidio is slow, so time it on fewer lines
     speed = {
-        VEILO: throughput(engine.detect, repeated),
-        "Presidio + Indian": throughput(lambda line: indian.analyze(line, "en"), few, repeats=1),
+        f"{VEILO}, 1 process": log_file_speed(engine, repeated, workers=1),
+        f"{VEILO}, 4 processes": log_file_speed(engine, repeated, workers=4),
+        "Presidio + Indian": throughput(lambda line: indian.analyze(line, "en"), few),
     }
     return {
         "time": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -123,6 +156,7 @@ def evaluate(data: Path, speed_lines: int = 20_000) -> dict[str, Any]:
         "presidio": version("presidio-analyzer"),
         "config": engine.config.model_dump(),
         "systems": results,
+        "database": database_columns(engine),
         "throughput": speed,
     }
 
@@ -203,7 +237,17 @@ def render(run: dict[str, Any]) -> str:
                 for category in veilo["hard_negatives"]
             ],
         ),
-        "## Speed, one process\n",
+        "## Database columns, synthetic clinic\n",
+        "{correct} of {total} columns classified correctly.\n".format(**run["database"]),
+        table(
+            ["Column classified wrongly", "Really holds", "Veilo says"],
+            [
+                [c["column"], c["truth"] or "nothing", c["predicted"] or "nothing"]
+                for c in run["database"]["columns"]
+                if c["truth"] != c["predicted"]
+            ],
+        ),
+        "## Speed on log lines\n",
         table(
             ["System", "Lines/second", "MB/minute", "Lines timed"],
             [
@@ -224,7 +268,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("bench/v1"))
     parser.add_argument("--report", type=Path, default=Path("out/bench.md"))
-    parser.add_argument("--speed-lines", type=int, default=20_000)
+    parser.add_argument("--speed-lines", type=int, default=60_000)
     args = parser.parse_args(argv)
     run = evaluate(args.data, args.speed_lines)
     runs = args.report.parent / "runs"
