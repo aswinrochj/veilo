@@ -1,0 +1,4 @@
+app: clinic
+payments:
+  provider: demo
+  upi_id: idogm20@okaxis

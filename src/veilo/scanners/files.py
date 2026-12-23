@@ -1,0 +1,59 @@
+"""Scan a file or a folder."""
+
+import os
+import time
+from collections.abc import Iterator
+from pathlib import Path
+
+from veilo.engine import VeiloEngine
+from veilo.models import ScanResult
+from veilo.scanners.lines import scan_line
+from veilo.scanners.logs import GZIP_SUFFIX, read_lines
+from veilo.suppress import IgnoreRules
+
+SKIP_FOLDERS = frozenset((".git", "node_modules", ".venv"))
+SNIFF_BYTES = 8192
+
+
+def is_binary(path: Path) -> bool:
+    """Text files do not contain zero bytes. Git uses the same test."""
+    with path.open("rb") as file:
+        return b"\0" in file.read(SNIFF_BYTES)
+
+
+def walk(root: Path) -> Iterator[Path]:
+    """Every file under root, in a fixed order, without following links."""
+    for folder, folders, names in os.walk(root):
+        folders[:] = sorted(f for f in folders if f not in SKIP_FOLDERS)
+        for name in sorted(names):
+            path = Path(folder, name)
+            if not path.is_symlink():
+                yield path
+
+
+def scan_path(engine: VeiloEngine, root: Path) -> ScanResult:
+    """Scan one file, or a whole folder. Paths in the result are relative to the folder."""
+    start = time.perf_counter()
+    result = ScanResult()
+    base = root if root.is_dir() else root.parent
+    rules = IgnoreRules.load(base)
+    for path in walk(root) if root.is_dir() else [root]:
+        name = path.relative_to(base).as_posix()
+        if rules.matches(name):
+            result.files_ignored += 1
+            continue
+        try:
+            compressed = path.suffix == GZIP_SUFFIX
+            too_big = path.stat().st_size > engine.config.max_file_bytes
+            if too_big or (is_binary(path) and not compressed):
+                result.files_ignored += 1
+                continue
+            for number, line in read_lines(path):
+                findings, suppressed = scan_line(engine, line, name, number)
+                result.findings += findings
+                result.suppressed += suppressed
+            result.files_scanned += 1
+        except (OSError, EOFError):
+            result.unreadable.append(name)
+    result.seconds = time.perf_counter() - start
+    return result
