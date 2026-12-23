@@ -24,7 +24,7 @@ def to_html(result: ScanResult | None, columns: Sequence[ColumnReport] | None = 
     return _templates.get_template("inventory.html.j2").render(
         version=__version__,
         created=datetime.now().astimezone().strftime("%d %B %Y, %H:%M"),
-        names=NAMES,
+        label=lambda entity: NAMES[entity][0].upper() + NAMES[entity][1:],
         scan=result,
         columns=columns,
         by_entity=Counter(f.entity for f in scan.findings).most_common(),

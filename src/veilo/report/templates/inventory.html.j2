@@ -33,7 +33,9 @@
   tr:last-child td { border-bottom: 0; }
   th { color: var(--muted); font-weight: 600; white-space: nowrap; }
   .number { text-align: right; font-variant-numeric: tabular-nums; }
-  code { font: .875em ui-monospace, monospace; overflow-wrap: anywhere; }
+  code { font: .875em ui-monospace, monospace; }
+  td code { white-space: nowrap; }
+  p + .scroll { margin-top: .75rem; }
   .error { color: var(--error); } .warning { color: var(--warning); }
   .found { color: var(--accent); font-weight: 600; }
   footer { margin-top: 3rem; color: var(--muted); font-size: .875rem; }
@@ -50,7 +52,7 @@
   <div><dt>Files with findings</dt><dd>{{ file_count }}</dd></div>
   <div><dt>Files scanned</dt><dd>{{ scan.files_scanned }}</dd></div>
   <div><dt>Suppressed</dt><dd>{{ scan.suppressed }}</dd></div>
-  <div><dt>Scan time</dt><dd>{{ "%.2f" | format(scan.seconds) }} s</dd></div>
+  <div><dt>Scan time</dt><dd>{% if scan.seconds < 0.01 %}under 0.01{% else %}{{ "%.2f" | format(scan.seconds) }}{% endif %} s</dd></div>
 {% endif %}
 {% if columns is not none %}
   <div><dt>Personal data columns</dt><dd>{{ personal_columns }} of {{ columns | length }}</dd></div>
@@ -66,7 +68,7 @@
 {% if by_entity %}
 <div class="scroll"><table>
 <tr><th>Type</th><th class="number">Findings</th></tr>
-{% for entity, count in by_entity %}<tr><td>{{ names[entity] }}</td><td class="number">{{ count }}</td></tr>
+{% for entity, count in by_entity %}<tr><td>{{ label(entity) }}</td><td class="number">{{ count }}</td></tr>
 {% endfor %}</table></div>
 
 <h2>Files with the most findings</h2>
@@ -81,7 +83,7 @@
 {% endif %}
 <div class="scroll"><table>
 <tr><th>Level</th><th>Type</th><th>Place</th><th>Masked value</th><th class="number">Score</th></tr>
-{% for f in findings %}<tr><td class="{{ f.level.value }}">{{ f.level.value }}</td><td>{{ names[f.entity] }}</td><td><code>{{ f.path }}:{{ f.line }}</code></td><td><code>{{ f.masked }}</code></td><td class="number">{{ "%.2f" | format(f.score) }}</td></tr>
+{% for f in findings %}<tr><td class="{{ f.level.value }}">{{ f.level.value }}</td><td>{{ label(f.entity) }}</td><td><code>{{ f.path }}:{{ f.line }}</code></td><td><code>{{ f.masked }}</code></td><td class="number">{{ "%.2f" | format(f.score) }}</td></tr>
 {% endfor %}</table></div>
 {% else %}
 <p>No personal data found in the scanned files.</p>
@@ -93,7 +95,7 @@
 <p>Based on a sample of up to 200 rows per table. Only text columns are checked.</p>
 <div class="scroll"><table>
 <tr><th>Column</th><th>Holds</th><th class="number">Rows sampled</th><th>Share of rows that match</th></tr>
-{% for c in columns %}<tr><td><code>{{ c.table }}.{{ c.column }}</code></td><td>{% if c.entity %}<span class="found">{{ names[c.entity] }}</span>{% elif c.shares %}A few values{% else %}Nothing found{% endif %}</td><td class="number">{{ c.sampled }}</td><td>{% for entity, share in c.shares.items() %}{{ names[entity] }} {{ "%.0f" | format(share * 100) }}%{{ ", " if not loop.last }}{% endfor %}</td></tr>
+{% for c in columns %}<tr><td><code>{{ c.table }}.{{ c.column }}</code></td><td>{% if c.entity %}<span class="found">{{ label(c.entity) }}</span>{% elif c.shares %}A few values{% else %}Nothing found{% endif %}</td><td class="number">{{ c.sampled }}</td><td>{% for entity, share in c.shares.items() %}{{ label(entity) }} {{ "%.0f" | format(share * 100) }}%{{ ", " if not loop.last }}{% endfor %}</td></tr>
 {% endfor %}</table></div>
 {% endif %}
 
