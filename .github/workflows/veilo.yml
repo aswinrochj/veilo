@@ -24,3 +24,12 @@ jobs:
         if: always() && steps.veilo.outputs.sarif && github.event.pull_request.head.repo.full_name == github.repository
         with:
           sarif_file: ${{ steps.veilo.outputs.sarif }}
+
+  # Only on this demo branch: the exact steps the README tells other projects to use.
+  published:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: aswinrochj/veilo/action@v0.1.0
