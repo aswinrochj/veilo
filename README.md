@@ -33,6 +33,9 @@ Aadhaar:
  warning   Indian mobile number   demo:4   ******5940           0.65
 ```
 
+**See it block a real pull request:** [demo pull request #1](https://github.com/aswinrochj/veilo/pull/1/files)
+adds a made-up Aadhaar, and Veilo fails the check and marks the line.
+
 ## How it works
 
 ```mermaid
