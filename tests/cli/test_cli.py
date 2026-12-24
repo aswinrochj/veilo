@@ -6,8 +6,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 from typer.testing import CliRunner
 
+from bench import clinic
 from veilo import cli, synthetic
 
 DEMO = Path(__file__).parents[2] / "demo-repo"
@@ -144,6 +146,15 @@ def test_inventory(folder, rng):
     page = run("inventory", "--db-url", url, "--format", "html", "--path", ".").stdout
     assert "people.pan" in page
     assert "Files scanned" in page
+
+
+def test_inventory_never_cuts_a_column_name(folder, monkeypatch):
+    monkeypatch.setattr(cli, "out", Console(width=80))
+    clinic.build(folder / "c.db")
+    shown = run("inventory", "--db-url", f"sqlite:///{folder / 'c.db'}").output
+    assert "…" not in shown
+    for table, column in clinic.TRUTH:
+        assert f"{table}.{column}" in shown
 
 
 def test_database_errors_do_not_show_the_password(folder):

@@ -303,7 +303,8 @@ def logs(
 
 
 def print_columns(columns: list[ColumnReport]) -> None:
-    table = Table("Column", "Holds", "Rows sampled", "Share of rows that match")
+    # fold: a long name continues on the next line. Cutting it would hide which column it is.
+    table = Table(Column("Column", overflow="fold"), "Holds", "Rows", "Matching rows")
     for c in columns:
         table.add_row(
             escape(f"{c.table}.{c.column}"),
