@@ -41,8 +41,8 @@ and `order_id=` lowers it.
 Needs Python 3.12.
 
 ```bash
-python3.12 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.lock -e .
+python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements.lock -e .
+veilo demo
 veilo scan demo-repo
 veilo inventory --db-url sqlite:///your.db --format html --out inventory.html
 veilo redact demo-repo --mode mask --out clean-copy
@@ -52,11 +52,20 @@ More options:
 
 | Task | Command |
 |---|---|
+| Scan a log of any size, or a .gz | `veilo logs app.log --workers 4` |
+| Scan text from another program | `cat app.log \| veilo scan -` |
+| See what is detected, and which words help | `veilo types` |
+| Create settings files for a project | `veilo init` |
+| Check that everything is ready | `veilo doctor` |
 | Scan only what a branch adds | `veilo scan . --diff main...HEAD` |
-| Write SARIF or JSON | `veilo scan . --format sarif --out veilo.sarif` |
+| Write a report (.json, .sarif or .html) | `veilo scan . --out report.html` |
 | Fail on weaker findings too | `veilo scan . --fail-on warning` |
 | Replace values with realistic fakes | `VEILO_SALT=... veilo redact data --mode fake --out fake-data` |
-| Run the API | `docker build -t veilo-api . && docker run -p 8000:8000 veilo-api` |
+| Run the API on this computer | `veilo serve` |
+| Run the API in Docker | `docker build -t veilo-api . && docker run -p 8000:8000 veilo-api` |
+
+`veilo scan` skips files over 5 MB and names them; `veilo logs` has no limit. Turn on Tab completion with
+`veilo --install-completion`.
 
 Exit codes: 0 is clean, 1 is findings at or above `--fail-on`, 2 means the scan had a problem.
 

@@ -152,3 +152,6 @@ Changes made since the first version of this spec.
    sample in bench/v1 and bench/v2.
 9. **Action Dockerfile.** It is Dockerfile.action at the top level, because GitHub builds from the
    Dockerfile's own folder and it needs the source code.
+10. **More commands.** `veilo` alone shows an intro. Added: `logs`, `demo`, `types`, `init`, `doctor`,
+    `serve`, `--version`, short options, `--quiet`, and `veilo scan -` for piped text. The report
+    format can come from the `--out` file name.
