@@ -1,0 +1,29 @@
+name: Missed or wrong detection
+description: Veilo missed a value, or flagged something that is not personal data
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste real personal data.** Change the digits first, but keep the words around the value."
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - Veilo missed a value
+        - Veilo flagged something that is not personal data
+    validations:
+      required: true
+  - type: textarea
+    id: line
+    attributes:
+      label: The line, with a made-up value
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of veilo --version
+    validations:
+      required: true

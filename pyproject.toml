@@ -10,7 +10,16 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Aswin Roch J" }]
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12"
+keywords = ["pii", "dpdp", "india", "aadhaar", "pan", "privacy", "security", "sarif"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
 dependencies = [
     "presidio-analyzer",
     "presidio-anonymizer",
@@ -26,6 +35,11 @@ dependencies = [
     "psycopg[binary]",
     "jinja2",
 ]
+
+[project.urls]
+Homepage = "https://github.com/aswinrochj/veilo"
+Issues = "https://github.com/aswinrochj/veilo/issues"
+Changelog = "https://github.com/aswinrochj/veilo/blob/main/CHANGELOG.md"
 
 [project.scripts]
 veilo = "veilo.cli:main"

@@ -3,5 +3,5 @@
   description: Stops a commit that contains Indian personal data such as Aadhaar or PAN numbers.
   entry: veilo scan
   language: python
-  language_version: python3.12
+  language_version: python3
   types: [text]

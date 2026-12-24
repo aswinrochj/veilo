@@ -1,5 +1,8 @@
 # Veilo — Indian PII Scanner for DPDP
 
+[![CI](https://github.com/aswinrochj/veilo/actions/workflows/ci.yml/badge.svg)](https://github.com/aswinrochj/veilo/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
+
 Veilo finds Indian personal data in code, logs and databases, reports it, redacts it, and blocks new
 leaks in pull requests. It covers Aadhaar, PAN, GSTIN, UPI, IFSC, mobile numbers and pincodes.
 
@@ -15,8 +18,20 @@ number as an Aadhaar.
 
 ## Demo
 
-_Demo GIF to be added._ Try it yourself with `action/try-local.sh`: it builds the real GitHub Action
-and runs it on a pretend pull request that adds three leaks.
+`veilo demo` runs on made-up data. Two of the numbers pass the Aadhaar checksum, but only one is an
+Aadhaar:
+
+```
+  1  aadhaar = ********6447
+  2  order_id = 284262986084
+  3  pay to **************bank
+  4  mobile = ******5940
+
+ Level     Type                   Place    Masked value         Score
+ error     Aadhaar number         demo:1   ********6447         0.95
+ error     UPI ID                 demo:3   **************bank   1.00
+ warning   Indian mobile number   demo:4   ******5940           0.65
+```
 
 ## How it works
 
@@ -38,14 +53,13 @@ and `order_id=` lowers it.
 
 ## Install and use
 
-Needs Python 3.12.
+Needs Python 3.12 or newer. Install it from GitHub (it is not on PyPI yet):
 
 ```bash
-python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements.lock -e .
+python3 -m venv veilo-env && . veilo-env/bin/activate
+pip install git+https://github.com/aswinrochj/veilo@v0.1.0
 veilo demo
-veilo scan demo-repo
-veilo inventory --db-url sqlite:///your.db --format html --out inventory.html
-veilo redact demo-repo --mode mask --out clean-copy
+veilo scan path/to/your/project
 ```
 
 More options:
@@ -62,7 +76,7 @@ More options:
 | Fail on weaker findings too | `veilo scan . --fail-on warning` |
 | Replace values with realistic fakes | `VEILO_SALT=... veilo redact data --mode fake --out fake-data` |
 | Run the API on this computer | `veilo serve` |
-| Run the API in Docker | `docker build -t veilo-api . && docker run -p 8000:8000 veilo-api` |
+| Run the API in Docker | `docker build -t veilo-api . && docker run -p 127.0.0.1:8000:8000 veilo-api` |
 
 `veilo scan` skips files over 5 MB and names them; `veilo logs` has no limit. Turn on Tab completion with
 `veilo --install-completion`.
@@ -74,30 +88,46 @@ the file in `.veiloignore`. Reports show how many findings were suppressed.
 
 ## GitHub Action
 
+Save this as `.github/workflows/veilo.yml` in your repository. It checks the lines each pull request
+adds, shows findings next to the code, and fails the check if it finds a leak.
+
 ```yaml
+name: Veilo
 on: pull_request
 permissions:
   contents: read
-  security-events: write
 jobs:
   veilo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - id: veilo
-        uses: OWNER/veilo/action@TAG   # replace with the published name
-        with:
-          fail-on: error
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: ${{ steps.veilo.outputs.sarif }}
+          fetch-depth: 0 # Veilo compares the two branches, so it needs their history
+      - uses: aswinrochj/veilo/action@v0.1.0
 ```
 
-Inputs: `paths`, `threshold`, `fail-on` and `diff-only`. There is also a
-[pre-commit hook](.pre-commit-hooks.yaml).
+| Input | Default | Meaning |
+|---|---|---|
+| `paths` | `.` | Files or folders to scan, separated by spaces |
+| `fail-on` | `error` | Lowest level that fails the check: `warning`, `error` or `never` |
+| `threshold` | `0.5` | Lowest score to report, from 0 to 1 |
+| `diff-only` | `true` | Scan only the lines the pull request adds |
+
+To also list findings in the repository's Security tab, add an upload step. GitHub offers this for
+public repositories, and for private ones with a paid plan.
+[This repository's own workflow](.github/workflows/veilo.yml) shows how.
+
+## Pre-commit hook
+
+To stop a leak before it is even committed, add this to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/aswinrochj/veilo
+    rev: v0.1.0
+    hooks:
+      - id: veilo
+```
 
 ## Benchmark
 
@@ -143,7 +173,7 @@ comparison, per entity on v1:
 Most of the speed difference is the spaCy language model, which Presidio runs on every line and Veilo
 does not need. Memory stayed at 132 MB for both a 2.5 MB and a 25.1 MB log.
 
-Run it yourself with `veilo bench`.
+Run it yourself with `veilo bench` in a copy of this repository.
 
 ## Design decisions
 
@@ -175,6 +205,11 @@ Run it yourself with `veilo bench`.
   gained only about 7%. Using more processes helped more, but only on large files.
 - **A Dockerfile inside `action/`.** GitHub builds from the Dockerfile's own folder, so it could not
   reach the source code.
+
+## Contributing
+
+Reports of missed or wrong detections are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please
+never include real personal data. For security problems, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 

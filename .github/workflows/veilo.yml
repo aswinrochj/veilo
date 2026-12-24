@@ -11,14 +11,14 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the diff needs the history of both branches
       - id: veilo
-        uses: ./action # in another repository: OWNER/veilo/action@TAG
+        uses: ./action # in another repository: aswinrochj/veilo/action@v0.1.0
         with:
           fail-on: error
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         # Upload even when Veilo fails the job, because that is when the findings matter. Pull
         # requests from forks have no permission to upload.
         if: always() && steps.veilo.outputs.sarif && github.event.pull_request.head.repo.full_name == github.repository
