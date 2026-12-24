@@ -2,26 +2,21 @@
 
 import os
 from collections.abc import Callable
-from enum import StrEnum
 
 from presidio_anonymizer import AnonymizerEngine
 from presidio_anonymizer.entities import OperatorConfig, RecognizerResult
 
 from veilo.engine import VeiloEngine
-from veilo.models import Detection, Entity
+from veilo.models import Detection, Entity, RedactMode
 from veilo.redact.fake import fake_value, is_fake
 from veilo.redact.hash import hash_value
 from veilo.redact.mask import mask
 from veilo.tabular import Header
 
+__all__ = ["MissingSaltError", "RedactMode", "Redactor"]
+
 SALT_VARIABLE = "VEILO_SALT"
 MAX_PASSES = 10
-
-
-class RedactMode(StrEnum):
-    MASK = "mask"
-    HASH = "hash"
-    FAKE = "fake"
 
 
 class MissingSaltError(ValueError):

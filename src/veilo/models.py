@@ -25,6 +25,14 @@ class Level(StrEnum):
     NOTE = "note"
 
 
+class RedactMode(StrEnum):
+    """The ways to hide a value."""
+
+    MASK = "mask"
+    HASH = "hash"
+    FAKE = "fake"
+
+
 ERROR_SCORE = 0.8
 WARNING_SCORE = 0.5
 
@@ -73,6 +81,7 @@ class ScanResult(BaseModel):
     suppressed: int = 0
     files_scanned: int = 0
     files_ignored: int = 0
+    too_big: list[str] = Field(default_factory=list)  # also counted in files_ignored
     unreadable: list[str] = Field(default_factory=list)
     seconds: float = 0.0
 
@@ -81,6 +90,7 @@ class ScanResult(BaseModel):
         self.suppressed += other.suppressed
         self.files_scanned += other.files_scanned
         self.files_ignored += other.files_ignored
+        self.too_big += other.too_big
         self.unreadable += other.unreadable
         self.seconds += other.seconds
 

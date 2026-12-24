@@ -19,6 +19,7 @@ def to_json(result: ScanResult) -> str:
             "suppressed": result.suppressed,
             "files_scanned": result.files_scanned,
             "files_ignored": result.files_ignored,
+            "too_big": result.too_big,
             "unreadable": result.unreadable,
             "seconds": round(result.seconds, 3),
         },

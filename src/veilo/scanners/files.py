@@ -49,8 +49,11 @@ def scan_path(engine: VeiloEngine, root: Path, base: Path | None = None) -> Scan
             continue
         try:
             compressed = path.suffix == GZIP_SUFFIX
-            too_big = path.stat().st_size > engine.config.max_file_bytes
-            if too_big or (is_binary(path) and not compressed):
+            if is_binary(path) and not compressed:
+                result.files_ignored += 1
+                continue
+            if path.stat().st_size > engine.config.max_file_bytes:
+                result.too_big.append(name)
                 result.files_ignored += 1
                 continue
             header = None

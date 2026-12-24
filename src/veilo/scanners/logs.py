@@ -3,7 +3,7 @@
 import gzip
 import time
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from concurrent.futures import Future, ProcessPoolExecutor
 from itertools import batched
 from multiprocessing import get_context
@@ -76,15 +76,31 @@ def _parallel(
             yield waiting.popleft().result()
 
 
-def scan_log(engine: VeiloEngine, path: Path, workers: int = 1) -> ScanResult:
+def scan_log(
+    engine: VeiloEngine, path: Path, workers: int = 1, name: str | None = None
+) -> ScanResult:
+    """Scan one log. `name` is how findings refer to it; the default is the file name."""
     start = time.perf_counter()
+    name = name or path.name
     batches = batched(read_lines(path), BATCH_LINES)
     if workers > 1:
-        outcomes = _parallel(engine.config, batches, path.name, workers)
+        outcomes = _parallel(engine.config, batches, name, workers)
     else:
-        outcomes = (_scan_batch(engine, batch, path.name) for batch in batches)
+        outcomes = (_scan_batch(engine, batch, name) for batch in batches)
     result = ScanResult(files_scanned=1)
     for findings, suppressed in outcomes:
+        result.findings += findings
+        result.suppressed += suppressed
+    result.seconds = time.perf_counter() - start
+    return result
+
+
+def scan_stream(engine: VeiloEngine, lines: Iterable[str], name: str) -> ScanResult:
+    """Scan lines as they arrive, for example from another program."""
+    start = time.perf_counter()
+    result = ScanResult(files_scanned=1)
+    for number, line in enumerate(lines, start=1):
+        findings, suppressed = scan_line(engine, line.rstrip("\r\n"), name, number)
         result.findings += findings
         result.suppressed += suppressed
     result.seconds = time.perf_counter() - start
